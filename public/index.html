@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Samjha — Comprehension Receipt Prototype</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div class="bg-blobs" aria-hidden="true">
+  <span class="blob blob-a"></span>
+  <span class="blob blob-b"></span>
+  <span class="blob blob-c"></span>
+</div>
+
+<div class="app-shell">
+  <aside class="sidebar glass">
+    <div class="brand">
+      <h1>Samjha</h1>
+      <p>Comprehension verification for insurance sales — not a translator, a verifier.</p>
+    </div>
+
+    <div class="lang-block">
+      <div class="lang-label">Customer language</div>
+      <div id="lang-toggle" class="lang-toggle-buttons"></div>
+    </div>
+
+    <nav class="sidebar-nav" id="sidebar-nav"></nav>
+  </aside>
+
+  <main class="content">
+    <!-- Step 1: Upload policy -->
+    <section class="step glass" id="step-1">
+      <h2><span class="step-num">1</span> Upload the Benefit Illustration</h2>
+      <p class="hint">The IRDAI-mandated document the customer is actually signing. Gemma 4 reads it directly as image(s)/PDF — no hardcoded product table. Any product type or layout works (endowment, ULIP, term, money-back...); select multiple photos/pages at once if the document spans more than one page.</p>
+      <input type="file" id="policy-file" accept="image/*,application/pdf" multiple />
+      <div class="status-line" id="file-list"></div>
+      <div class="row">
+        <button class="primary" id="btn-extract">Extract facts from document</button>
+        <span id="extract-status" class="status-line"></span>
+      </div>
+      <div class="facts-grid" id="facts-grid"></div>
+      <div class="row">
+        <button class="primary" id="btn-to-pitch" disabled>Continue to agent pitch →</button>
+      </div>
+    </section>
+
+    <!-- Step 2: Agent pitch capture + divergence -->
+    <section class="step glass" id="step-2">
+      <h2><span class="step-num">2</span> Capture the agent's spoken pitch</h2>
+      <p class="hint">Record (or type) what the agent said out loud. This is compared against the real policy facts, not against what the agent intended to say.</p>
+      <div class="row">
+        <button class="secondary" id="btn-back-2">← Back to policy</button>
+      </div>
+      <div class="row">
+        <button class="mic" id="btn-record-pitch">🎙️ Record pitch</button>
+        <span id="pitch-rec-status" class="status-line"></span>
+      </div>
+      <textarea id="pitch-transcript" placeholder="Agent pitch transcript will appear here as you speak — or type/paste it directly, e.g. 'This is a guaranteed plan, pay once and you get 12% every year...'"></textarea>
+      <div class="row">
+        <button class="primary" id="btn-analyze">Analyze pitch against policy</button>
+        <span id="analyze-status" class="status-line"></span>
+      </div>
+      <div id="divergence-list"></div>
+      <div class="row">
+        <button class="primary" id="btn-to-explain" disabled>Continue to explanation →</button>
+      </div>
+    </section>
+
+    <!-- Step 3: Explain true terms (TTS) -->
+    <section class="step glass" id="step-3">
+      <h2><span class="step-num">3</span> Explain the true terms to the customer</h2>
+      <p class="hint">Plain-register explanation of what the policy actually says, generated per concept and read aloud. Click each to play, or play all in sequence. Switching the customer language above regenerates these immediately.</p>
+      <div class="row">
+        <button class="secondary" id="btn-back-3">← Back to pitch</button>
+      </div>
+      <div class="row">
+        <button class="primary" id="btn-generate-explanations">Generate explanations</button>
+        <button class="secondary" id="btn-play-all" disabled>▶ Play all</button>
+        <span id="explain-status" class="status-line"></span>
+      </div>
+      <div class="concept-list" id="concept-list"></div>
+      <div class="row">
+        <button class="primary" id="btn-to-qa" disabled>Continue to Q&amp;A →</button>
+      </div>
+    </section>
+
+    <!-- Step 4: Ask questions (grounded follow-up Q&A) -->
+    <section class="step glass" id="step-4">
+      <h2><span class="step-num">4</span> Any other questions?</h2>
+      <p class="hint">The customer can ask anything about the policy in their own words. Every answer is generated from the actual extracted facts and clause registry — never a generic answer, and never anything outside this policy.</p>
+      <div class="row">
+        <button class="secondary" id="btn-back-4">← Back to explanation</button>
+      </div>
+      <div class="row">
+        <button class="primary" id="btn-ask-prompt">🔊 Ask "any other questions?"</button>
+        <button class="mic" id="btn-record-question">🎙️ Ask a question</button>
+        <span id="qa-status" class="status-line"></span>
+      </div>
+      <textarea id="question-transcript" placeholder="Customer's question will appear here — or type it directly."></textarea>
+      <div class="row">
+        <button class="primary" id="btn-ask">Get grounded answer</button>
+      </div>
+      <div id="qa-log"></div>
+      <div class="row">
+        <button class="primary" id="btn-to-teachback">No more questions — continue to teach-back →</button>
+      </div>
+    </section>
+
+    <!-- Step 5: Teach-back + scoring + retry loop -->
+    <section class="step glass" id="step-5">
+      <h2><span class="step-num">5</span> Customer teach-back (free recall)</h2>
+      <p class="hint">Ask the customer to explain it back in their own words. Never yes/no — free recall only. Scored on meaning, not exact wording.</p>
+      <div class="row">
+        <button class="secondary" id="btn-back-5">← Back to Q&amp;A</button>
+      </div>
+      <div class="row">
+        <button class="mic" id="btn-record-teachback">🎙️ Record customer response</button>
+        <span id="teachback-rec-status" class="status-line"></span>
+      </div>
+      <textarea id="teachback-transcript" placeholder="Customer's free-recall explanation will appear here — or type it directly."></textarea>
+      <div class="row">
+        <button class="primary" id="btn-score">Score understanding</button>
+        <span id="score-status" class="status-line"></span>
+      </div>
+      <div id="score-results"></div>
+      <div id="retry-panel" style="display:none;">
+        <p class="hint" style="margin-top:14px;">Gap detected. Re-explaining only the missed concept(s) — attempt <span id="retry-attempt-num"></span> of 2.</p>
+        <div class="row"><button class="secondary" id="btn-play-retry">▶ Play re-explanation</button></div>
+        <div class="row">
+          <button class="mic" id="btn-record-retry">🎙️ Record customer response again</button>
+        </div>
+        <textarea id="retry-transcript" placeholder="Customer's second attempt..."></textarea>
+        <div class="row"><button class="primary" id="btn-score-retry">Re-score</button></div>
+      </div>
+      <div class="row">
+        <button class="primary" id="btn-to-receipt" disabled>Issue Comprehension Receipt →</button>
+      </div>
+    </section>
+
+    <!-- Step 6: Receipt -->
+    <section class="step glass" id="step-6">
+      <h2><span class="step-num">6</span> Comprehension Receipt</h2>
+      <div class="row">
+        <button class="secondary" id="btn-back-6">← Back to teach-back</button>
+      </div>
+      <p class="hint" id="receipt-status">Assembling receipt via Gemini function calling…</p>
+      <div id="receipt-body"></div>
+      <details>
+        <summary>Function-call audit log (what the model actually invoked)</summary>
+        <pre class="audit-log" id="audit-log"></pre>
+      </details>
+      <div class="row">
+        <button class="secondary" id="btn-restart">Start a new session</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ChatGPT-voice-mode-style overlay: shown while recording or while audio is
+     playing back. The orb scales with live input/output level. -->
+<div class="voice-overlay" id="voice-overlay" style="display:none;">
+  <div class="voice-overlay-inner glass">
+    <div class="orb-wrap">
+      <div class="orb-ring"></div>
+      <div class="orb" id="voice-orb"></div>
+    </div>
+    <div class="orb-label" id="orb-label">Listening…</div>
+    <div class="orb-caption" id="orb-caption"></div>
+    <div class="orb-controls">
+      <button class="orb-btn" id="orb-pause-btn" title="Pause">⏸</button>
+      <button class="orb-btn orb-btn-stop" id="orb-stop-btn" title="Stop">■</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

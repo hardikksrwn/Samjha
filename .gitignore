@@ -1,0 +1,22 @@
+node_modules/
+.env
+.env.local
+.env.*.local
+
+# logs
+npm-debug.log*
+*.log
+
+# OS/editor cruft
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# stray test artifacts (files temporarily copied into public/ for manual testing)
+public/_test-*
+
+# build/deploy output
+dist/
+.netlify/
+.claude
